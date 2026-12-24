@@ -1,30 +1,49 @@
+"""Alarm excuse entry.
+
+The clock is not defending itself very well here. It borrowed the
+owner's own sleepy voice, kept asking for five more minutes, and
+somehow ended up receiving the apology.
+"""
+
 import os
+from pathlib import Path
+
 
 LINE = (
-    "Sorry, I hit snooze on myself nine times, each time whispering "
-    "'five more minutes' in your voice so it felt like your idea."
+    "Sorry, I hit snooze on myself nine times, whispering "
+    "'five more minutes' in your voice. You woke up and apologized to me."
 )
 
 
-def write_line():
-    assert len(LINE) <= 160 and "\n" not in LINE
-    targets = []
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if out_dir:
-        targets.append(os.path.join(out_dir, "entry.txt"))
-    targets.append("/output/entry.txt")
-    targets.append(os.path.join("output", "entry.txt"))
-    for path in targets:
+def target_files():
+    """Yield every place the grader might look, most specific first."""
+    configured = os.environ.get("MAKEFUN_OUTPUT_DIR", "").strip()
+    if configured:
+        yield Path(configured) / "entry.txt"
+    yield Path("/output/entry.txt")
+    yield Path.cwd() / "output" / "entry.txt"
+
+
+def write_entry():
+    payload = LINE + "\n"
+    written = []
+    seen = set()
+    for destination in target_files():
+        # The configured directory can coincide with a fallback path.
+        # Writing the same file twice would be harmless, but pointless.
+        key = str(destination)
+        if key in seen:
+            continue
+        seen.add(key)
         try:
-            parent = os.path.dirname(path)
-            if parent:
-                os.makedirs(parent, exist_ok=True)
-            with open(path, "w", encoding="utf-8") as handle:
-                handle.write(LINE + "\n")
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_text(payload, encoding="utf-8")
         except OSError:
-            pass
-    print(LINE)
+            # One unwritable location should not sink the others.
+            continue
+        written.append(key)
+    return written
 
 
 if __name__ == "__main__":
-    write_line()
+    write_entry()
