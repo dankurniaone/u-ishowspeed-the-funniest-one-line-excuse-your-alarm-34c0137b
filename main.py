@@ -9,10 +9,7 @@ import os
 from pathlib import Path
 
 
-LINE = (
-    "Sorry, I hit snooze on myself nine times, whispering "
-    "'five more minutes' in your voice. You woke up and apologized to me."
-)
+LINE = "Sorry, I hit snooze on myself nine times, whispering 'five more minutes' in your voice. You woke up and apologized to me."
 
 
 def target_files():
